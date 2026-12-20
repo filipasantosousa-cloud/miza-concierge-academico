@@ -4,7 +4,7 @@
    ===================================================================== */
 
 /** Mensagem de boas-vindas (reformulada na intervenção final: o hotel é o caso de estudo, não o operador). */
-export const WELCOME = "Olá! Sou a Miza, concierge digital da Serra da Freita. Neste protótipo académico, com o Hotel Rural da Freita como caso de estudo, posso ajudar a consultar a oferta do hotel, preparar a visita e acompanhar pedidos de reserva simulados. Vamos descobrir juntos a Serra da Freita?";
+export const WELCOME = "Olá! Sou a Miza, a sua concierge digital da Serra da Freita. Posso ajudar a preparar a sua visita, explorar opções de alojamento e simular pedidos de reserva.\n\nVamos descobrir juntos a Serra da Freita? 🌿";
 
 /** Aviso académico obrigatório: não alterar. */
 export const DISCLAIMER = "Protótipo académico não oficial, desenvolvido no âmbito da Pós-Graduação em Marketing Digital e IA Aplicada — ISVOUGA. As operações de reserva e autenticação são simuladas. Não introduza dados pessoais reais.";
