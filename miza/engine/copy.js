@@ -187,5 +187,11 @@ export const TEXT = {
   feedbackAsk: "Como avalia esta conversa? A avaliação é voluntária e anónima.",
   feedbackSkipped: "Sem problema, a avaliação é opcional. Em que mais posso ajudar?",
   feedbackInvalid: "Escolha uma avaliação de 1 a 5.",
-  feedbackThanks: (r, c) => `Obrigada pela avaliação (${r}/5).${c ? " O comentário fica apenas nesta sessão do navegador e não é registado nos eventos de monitorização." : ""}`
+  // Resposta condicional à avaliação (regras, sem geração): 1–2 empatia e recuperação; 3 disponibilidade; 4–5 agradecimento
+  feedbackThanks: (r, c) => (r <= 2
+    ? "Obrigada pelo seu feedback. Lamento que a experiência não tenha correspondido às suas expectativas. Há algo em que ainda possa ajudar?"
+    : r === 3
+      ? "Obrigada pelo seu feedback. Se houver algo que possa esclarecer ou melhorar, estou aqui para ajudar."
+      : "Muito obrigada pelo seu feedback! Fico feliz por ter ajudado. Até breve! 🌿")
+    + (c ? "\n\nO comentário fica apenas nesta sessão do navegador e não é registado nos eventos de monitorização." : "")
 };
