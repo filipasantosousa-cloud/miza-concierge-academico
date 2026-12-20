@@ -25,6 +25,7 @@ a{color:var(--mz-water-d);text-underline-offset:3px}
 .side-tagline{margin:2px 0 0;font:500 24px/1.2 var(--mz-serif);color:#bfe6ea}
 .side-sub{margin:2px 0 0;font:600 11.5px/1.4 var(--mz-sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)}
 .side-lead{margin:auto 0;padding-bottom:48px;color:rgba(255,255,255,.9);font-size:14.5px}
+.side-badge{margin:0 0 10px;font-size:12.5px;letter-spacing:.02em;color:rgba(255,255,255,.78)}
 .side-name{margin:12px 0 0;font:500 14.5px/1.45 var(--mz-serif);color:rgba(255,255,255,.86)}
 .side-start{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .side-start button{font:600 13.5px/1.2 var(--mz-sans);padding:9px 15px;min-height:38px;border:1px solid rgba(255,255,255,.32);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;backdrop-filter:blur(4px);transition:background .15s,border-color .15s,color .15s}
@@ -54,6 +55,7 @@ a{color:var(--mz-water-d);text-underline-offset:3px}
 .about-body ul{margin:0;padding-left:20px}
 .about-body li{margin:4px 0}
 .about-notice{padding:11px 13px;background:var(--mz-mist);border:1px solid var(--mz-line);border-radius:12px;font-size:14px}
+.about-credits{font-size:12.5px;color:var(--mz-mute);margin-top:14px}
 
 /* Modo de avaliação */
 .ev-dialog{width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
@@ -96,7 +98,7 @@ a{color:var(--mz-water-d);text-underline-offset:3px}
 .ev-pre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--mz-mist);padding:8px;border-radius:8px;margin:6px 0}
 
 @media (max-height:920px) and (min-width:900px){
-  .side-name{display:none}
+  .side-name{font-size:13px;margin-top:8px}
   .side-logo{width:84px;height:84px}
   .side h1{font-size:42px}
   .side-tagline{font-size:21px}

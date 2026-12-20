@@ -40,10 +40,10 @@ export function demoRequests(todayIso) {
 export const DEMO_IDENTITY = { alias: "Visitante (demo)", email: "visitante.demo@exemplo.pt" };
 
 export const STATUS_LABEL = {
-  submetido: "Pedido submetido · aguarda validação da equipa",
-  em_analise: "Em análise pela equipa",
-  confirmada: "Reserva confirmada pela equipa (simulação)",
-  alteracao_solicitada: "Solicitação de alteração submetida · aguarda validação da equipa"
+  submetido: "Pedido submetido · por validar (demonstração)",
+  em_analise: "Em análise (estado fictício)",
+  confirmada: "Confirmada (estado fictício)",
+  alteracao_solicitada: "Solicitação de alteração submetida · por validar (demonstração)"
 };
 
 /** Armazenamento em memória, ou sessionStorage no navegador (isolado por separador). */

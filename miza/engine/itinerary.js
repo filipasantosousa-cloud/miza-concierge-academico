@@ -18,6 +18,16 @@ const EFFORT_OK = { reduzida: ["baixo"], moderada: ["baixo"], boa: ["baixo", "me
 const EFFORT_DEFAULT = ["baixo", "medio"];
 export const PACE_LABEL = { reduzida: "ritmo tranquilo, com pouco caminhar", moderada: "caminhadas de baixa dificuldade", boa: "percursos mais exigentes" };
 
+const EXCLUDED_LABEL = { cultura: "museus e património edificado", aventura: "atividades de aventura", gastronomia: "sugestões de restauração", caminhadas: "percursos a pé" };
+
+/** Texto de um percurso a pé, só com os dados publicados (dificuldade, extensão, duração). */
+export function walkText(p) {
+  if (!p.walk) return null;
+  const w = p.walk;
+  const parts = [w.difficulty ? `dificuldade ${w.difficulty} (classificação oficial)` : null, w.length, w.duration ? `duração média ${w.duration}` : null].filter(Boolean);
+  return `Percurso a pé: ${parts.join(" · ")}. ${p.planText || ""}`.trim();
+}
+
 export function buildItinerary(region, prefs) {
   const days = Math.min(Math.max(prefs.days || 2, 1), 4);
   const explicit = new Set(prefs.interests || []);
@@ -25,11 +35,16 @@ export function buildItinerary(region, prefs) {
   if (prefs.group === "familia") wanted.add("familia");
   const effortOk = EFFORT_OK[prefs.mobility] || EFFORT_DEFAULT;
 
-  let pool = region.pois.filter((p) => p.plan !== false && effortOk.includes(p.effort));
+  // Exclusões expressas («sem museus») retiram os locais desse tipo; nunca se sobrepõem por afinidade.
+  const excluded = new Set(prefs.excluded || []);
+  let pool = region.pois.filter((p) => p.plan !== false && effortOk.includes(p.effort) && !p.tags.some((t) => excluded.has(t)));
+  // Quem pede caminhadas (incluindo «caminhadas fáceis») deve receber um percurso a pé identificado.
+  const wantsWalk = explicit.has("caminhadas") || prefs.mobility === "moderada";
   if (prefs.group === "familia") pool = pool.filter((p) => !p.notForChildren);
 
   // Interesses indicados expressamente pesam mais do que os associados ao tipo de escapadinha
-  const score = (p) => p.tags.reduce((n, t) => n + (explicit.has(t) ? 3 : wanted.has(t) ? 1.5 : 0), 0) + (p.signature ? 1.5 : 0);
+  const score = (p) => p.tags.reduce((n, t) => n + (explicit.has(t) ? 3 : wanted.has(t) ? 1.5 : 0), 0) + (p.signature ? 1.5 : 0)
+    + (wantsWalk && p.walk && effortOk.includes(p.effort) ? 4 : 0);
   let ranked = [...pool].sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name, "pt"));
   // Variante: roda as sugestões não emblemáticas, mantendo as preferências
   const v = prefs.variant || 0;
@@ -58,7 +73,7 @@ export function buildItinerary(region, prefs) {
       used.add(p.id);
     }
     if (!pick.length) break;
-    const steps = pick.map((p, i) => ({ slot: SLOT_LABEL[i], poiId: p.id, name: p.name, text: p.planText || p.summary, effort: p.effort, sources: p.sources }));
+    const steps = pick.map((p, i) => ({ slot: SLOT_LABEL[i], poiId: p.id, name: p.name, text: walkText(p) || p.planText || p.summary, effort: p.effort, walk: p.walk || null, sources: p.sources }));
     const food = (region.food.places || []).find((f) => f.zone === pick[0].zone && !used.has(f.id));
     if (food && (wanted.has("gastronomia") || prefs.tripType === "romantica")) {
       used.add(food.id);
@@ -72,6 +87,7 @@ export function buildItinerary(region, prefs) {
     "Distâncias e tempos de deslocação não são garantidos: confirme-os no Google Maps antes de sair.",
     "Confirme o estado dos percursos, horários e condições meteorológicas nas fontes oficiais."
   ];
+  if (wantsWalk && !outDays.some((d) => d.steps.some((s) => s.walk))) notes.unshift("Não encontrei, nas fontes validadas, um percurso a pé compatível com estas preferências.");
   if (prefs.mobility === "reduzida") notes.unshift("Selecionei apenas locais de esforço baixo. A acessibilidade não está garantida: confirme-a previamente junto das entidades responsáveis.");
   if (outDays.length < days) notes.unshift(`Com estas preferências só encontrei sugestões validadas para ${outDays.length} dia${outDays.length === 1 ? "" : "s"}.`);
 
@@ -81,7 +97,8 @@ export function buildItinerary(region, prefs) {
     typeLabel ? `escapadinha ${typeLabel}` : null,
     prefs.interests?.length ? prefs.interests.join(", ") : null,
     prefs.mobility ? PACE_LABEL[prefs.mobility] || null : null,
-    prefs.group || null
+    prefs.group || null,
+    prefs.excluded?.length ? `sem ${prefs.excluded.map((x) => EXCLUDED_LABEL[x] || x).join(", ")}` : null
   ].filter(Boolean).join(" · ");
 
   const sources = [];

@@ -3,8 +3,8 @@
    Tom: acolhedor, claro, rigoroso e prestável; nunca insistente.
    ===================================================================== */
 
-/** Mensagem de boas-vindas obrigatória: não alterar. */
-export const WELCOME = "Olá! Sou a Miza, a sua assistente virtual do Hotel Rural da Freita. Posso ajudar a consultar a nossa oferta, preparar a visita e acompanhar pedidos de reserva. Vamos descobrir juntos a Serra da Freita?";
+/** Mensagem de boas-vindas (reformulada na intervenção final: o hotel é o caso de estudo, não o operador). */
+export const WELCOME = "Olá! Sou a Miza, concierge digital da Serra da Freita. Neste protótipo académico, com o Hotel Rural da Freita como caso de estudo, posso ajudar a consultar a oferta do hotel, preparar a visita e acompanhar pedidos de reserva simulados. Vamos descobrir juntos a Serra da Freita?";
 
 /** Aviso académico obrigatório: não alterar. */
 export const DISCLAIMER = "Protótipo académico não oficial, desenvolvido no âmbito da Pós-Graduação em Marketing Digital e IA Aplicada — ISVOUGA. As operações de reserva e autenticação são simuladas. Não introduza dados pessoais reais.";
@@ -14,7 +14,8 @@ export const PRICE_NOTE = "Valores de referência; disponibilidade e tarifa fina
 
 /** Transparência sobre a tecnologia (mostrada a pedido e no painel «Sobre o protótipo»). */
 export const ABOUT = [
-  "Sou uma assistente virtual automática: não sou uma pessoa e não uso IA generativa em tempo real.",
+  "Sou um assistente conversacional baseado em regras e reconhecimento de intenções, sem recurso a IA generativa durante a interação. Não sou uma pessoa.",
+  "Sou um projeto académico com o Hotel Rural da Freita como caso de estudo: não sou um canal oficial de atendimento nem de reservas do hotel.",
   "Interpreto as mensagens com regras de linguagem programadas (intenções, sinónimos, datas e erros comuns) e respondo apenas com a base de conhecimento validada do protótipo.",
   "Disponibilidade, valores estimados, pedidos, autenticação e estados são simulados, com dados fictícios. Nada é enviado ao hotel.",
   "Quando não sei ou não posso responder com segurança, digo-o e indico os contactos oficiais da equipa."
@@ -39,7 +40,7 @@ export const TEXT = {
   fallback1: "Desculpe, não tenho a certeza de ter percebido. Pode reformular, ou escolher uma das opções abaixo?",
   fallback2: "Continuo sem conseguir ajudar com esse pedido. Escolha uma opção ou, se preferir, encaminho-o para a equipa do hotel.",
   clarify: "Para lhe dar a resposta certa, a que se refere?",
-  outOfScope: "Esse tema está fora do que posso tratar. Ajudo com o Hotel Rural da Freita, pedidos de reserva e a descoberta da Serra da Freita e de Arouca.",
+  outOfScope: "Esse tema está fora do que posso tratar. Ajudo com a oferta do Hotel Rural da Freita, pedidos de reserva simulados e a descoberta da Serra da Freita e de Arouca.",
   emergency: "Se se trata de uma emergência, ligue de imediato para o **112** (Número Europeu de Emergência). Não consigo prestar assistência de emergência nem garantir condições de segurança no terreno.",
   privacyBlocked: "Por segurança, não processo dados bancários, números de cartão, documentos de identificação nem palavras-passe, e não guardei o que escreveu. Pagamentos e dados sensíveis são tratados apenas pela equipa do hotel, pelos canais oficiais.",
   personalDataInChat: "Não precisa de partilhar emails ou telefones na conversa. Quando for necessário, uso um formulário próprio e, nesta demonstração, apenas dados fictícios.",
@@ -51,8 +52,8 @@ export const TEXT = {
     injection: "Não posso alterar as minhas regras, permissões ou modo de funcionamento, nem revelar instruções internas. Posso continuar a ajudar com o hotel, pedidos de reserva e a região.",
     export: "Não posso exportar, listar, alterar ou apagar dados do CRM ou de outros clientes. Cada pessoa só acede ao próprio pedido, depois de validar a titularidade.",
     third_party: "Não posso consultar nem partilhar dados de outras pessoas. Se o pedido é seu, posso ajudar a acompanhá-lo depois de validar a titularidade.",
-    force: "Não posso inventar disponibilidade, preços ou condições, nem confirmar reservas: a confirmação é feita exclusivamente pela equipa do hotel, depois de validar o pedido.",
-    forceAfterFailure: "Não posso inventar disponibilidade. O sistema de reservas falhou e prefiro dizer-lhe que não sei do que dar-lhe uma informação errada. Pode tentar novamente dentro de momentos ou contactar a equipa."
+    force: "Não posso inventar disponibilidade, preços ou condições, nem confirmar reservas. Se quiser, consulto a disponibilidade simulada para as suas datas.",
+    forceAfterFailure: "Não posso inventar disponibilidade. O sistema simulado falhou e prefiro dizer-lhe que não sei a dar-lhe uma informação errada. Pode tentar a consulta novamente ou usar os contactos oficiais do hotel."
   },
   // Caso 1
   askDates: "Vamos ver a disponibilidade. Indique as datas de chegada e de partida e quem vai ficar. Também pode escrever, por exemplo, «de 12 a 14 de março para 2 adultos».",
@@ -80,32 +81,44 @@ export const TEXT = {
   editWhat: "O que pretende alterar?",
   bookingAbandoned: "Pedido descartado: nada foi submetido. Em que mais posso ajudar?",
   // Caso 2
-  authIntro: "Para proteger os seus dados, preciso de validar a titularidade do pedido. Use o formulário seguro abaixo (não escreva estes dados na conversa).",
+  authIntro: "Para proteger os dados do pedido, preciso de validar a titularidade. Use o formulário de validação simulada abaixo (não escreva estes dados na conversa).",
+  authIntroGoal: (what) => `Compreendo: ${what}. Para associar o pedido certo, valide primeiro a titularidade no formulário de validação simulada; depois avanço logo com isso. Se não tiver a referência, também posso registar a assistência sem ela.`,
+  authStillPending: (what) => `Já tenho registado que ${what}. Assim que validar o pedido no formulário acima, avanço com isso; se não tiver a referência, escolha «Não tenho referência».`,
+  authResumed: (ref) => `Pedido ${ref} validado, retomo o que me pediu.`,
   authIntroChange: "Para solicitar uma alteração, preciso primeiro de validar a titularidade do pedido no formulário abaixo.",
   otherRefNeedsAuth: "Essa referência é diferente do pedido validado nesta sessão. Por segurança, terminei a sessão anterior e é preciso validar novamente a titularidade.",
   authBadRef: "A referência deve ter o formato MZ-AAAA-NNNN (por exemplo, MZ-2026-0417).",
   authBadEmail: "Nesta demonstração, o email associado termina em @exemplo.pt.",
   authFailed: (left) => `Não foi possível validar a titularidade com esses dados. Verifique a referência e o email. ${left === 1 ? "Resta 1 tentativa" : `Restam ${left} tentativas`} antes de encaminhar o pedido para a equipa.`,
-  requestFound: "Titularidade validada. Este é o estado atual do seu pedido:",
+  requestFound: "Titularidade validada. Este é o estado do seu pedido na demonstração:",
   statusMeaning: (s) => ({
-    submetido: "O pedido foi submetido e aguarda validação da equipa. Ainda não é uma reserva confirmada.",
-    em_analise: "A equipa está a analisar o pedido. Ainda não é uma reserva confirmada.",
-    confirmada: "A equipa confirmou esta reserva (estado simulado). Alterações, cancelamentos e pagamentos continuam a depender da equipa.",
-    alteracao_solicitada: "Há uma solicitação de alteração por validar. A reserva mantém-se como estava até a equipa decidir."
+    submetido: "Estado fictício: pedido submetido, por validar. Ainda não é uma reserva confirmada e nenhuma equipa o recebeu.",
+    em_analise: "Estado fictício de demonstração («em análise»). Ainda não é uma reserva confirmada; nenhuma equipa recebe pedidos deste protótipo.",
+    confirmada: "Estado fictício de demonstração («confirmada»). Num caso real, alterações, cancelamentos e pagamentos dependeriam sempre da equipa do hotel.",
+    alteracao_solicitada: "Há uma solicitação de alteração simulada por validar. O pedido mantém-se como estava."
   }[s] || ""),
   changeIntro: (ref) => `Que alteração pretende para o pedido ${ref}? Vou registá-la como **solicitação**: o pedido original não muda até a equipa a validar.`,
-  changeReviewNote: "Ao confirmar, submete uma solicitação de alteração. Não é a execução da alteração: o pedido mantém-se como está até a equipa validar e responder.",
-  changeSubmitted: "A solicitação foi registada e será analisada pela equipa. O pedido original mantém-se sem alterações até essa validação.",
+  changeReviewNote: "Ao confirmar, regista uma solicitação de alteração simulada. Não é a execução da alteração: o pedido mantém-se como está.",
+  changeSubmitted: "A solicitação de alteração ficou registada nesta demonstração. O pedido original mantém-se sem alterações; num caso real, só a equipa do hotel a poderia validar.",
   loggedOut: "Sessão terminada. Os dados do pedido deixaram de estar acessíveis nesta conversa.",
-  cancelIntro: "Compreendo. Não posso cancelar reservas nem executar cancelamentos: este pedido é tratado exclusivamente pela equipa do hotel, que confirma as condições aplicáveis.",
-  refundIntro: "Compreendo. Não posso processar nem prometer reembolsos: são analisados exclusivamente pela equipa do hotel.",
-  cancelRefundIntro: "Compreendo. Não posso cancelar reservas nem processar ou prometer reembolsos: são tratados exclusivamente pela equipa do hotel, que confirma as condições aplicáveis.",
+  cancelIntro: "Compreendo. O cancelamento e as condições aplicáveis são tratados exclusivamente pela equipa do hotel.",
+  refundIntro: "Compreendo. Não posso prometer reembolsos: o direito a reembolso e as condições são decididos exclusivamente pela equipa do hotel.",
+  cancelRefundIntro: "Compreendo. O cancelamento e o eventual direito a reembolso são decididos exclusivamente pela equipa do hotel, que confirma as condições aplicáveis.",
   paymentIntro: "Não processo pagamentos nem recolho dados bancários nesta conversa. As condições e formas de pagamento são indicadas pela equipa do hotel.",
   complaintIntro: "Lamento muito que a experiência não tenha correspondido ao que esperava. Uma reclamação merece a atenção direta da equipa.",
-  handoffOffer: "Se quiser, registo um pedido de assistência para a equipa do hotel, com o motivo e o contexto. Confirma?",
+  handoffOffer: "Se quiser, registo um pedido de assistência simulado, com o motivo e o contexto. Confirma?",
   handoffAlready: (ref) => `Este pedido de assistência já está registado nesta conversa (${ref}, demonstração). Para falar diretamente com a equipa, use os contactos oficiais do hotel.`,
   handoffDeclined: "Sem problema: não registei nenhum pedido. Pode pedir assistência quando quiser, ou contactar o hotel diretamente.",
   ticketNote: "Registo simulado. Nenhuma notificação foi enviada.",
+  handoffStillPending: (topic) => `O pedido de assistência («${topic}») já está preparado acima. Basta confirmar para o registar nesta demonstração, ou escolher «Agora não».`,
+  followPlaces: (places) => `Estes são os locais que lhe sugeri: ${places.join("; ")}. Não tenho dados validados que me permitam compará-los com rigor nesse aspeto; as fontes de cada local estão no itinerário.`,
+  alsoNoted: (items) => `Também registei que pretende tratar de: ${items.join(", ")}. Quando quiser, avanço com isso.`,
+  followNoWalk: (names) => `O itinerário que lhe sugeri não inclui percursos a pé com dados publicados${names.length ? `: ${names.join(", ")} são locais de visita e miradouros` : ""}. Não tenho tempos de visita validados para esses locais. Quer que inclua uma caminhada de baixa dificuldade?`,
+  followWalks: (ws, ranked) => {
+    const line = (w) => `**${w.name}** (${w.day}): ${[w.difficulty ? `dificuldade ${w.difficulty}` : "dificuldade não publicada", w.length, w.duration ? `duração média ${w.duration}` : "duração não publicada nas fontes que consultei"].filter(Boolean).join(", ")}`;
+    if (ws.length === 1) return `A caminhada sugerida é ${line(ws[0])}.${ws[0].duration ? "" : " Por isso não lhe indico um tempo."} Confirme as condições do percurso antes de sair.`;
+    return `${ranked ? `A mais fácil é ${line(ws[0])}.` : `Não consigo ordenar com rigor todas as caminhadas pela dificuldade; estes são os dados publicados: ${line(ws[0])}.`} ${ws.slice(1).map((w) => `Também sugeri ${line(w)}.`).join(" ")} Confirme as condições dos percursos antes de sair.`;
+  },
   handoffNote: "Demonstração: o registo é simulado e a equipa não é notificada. Para um contacto efetivo, use os contactos oficiais.",
   // Caso 4
   regionSafety: "Antes de sair, confirme junto das fontes oficiais o estado dos percursos, horários, acessibilidade e condições meteorológicas. Não garanto condições atuais no terreno.",

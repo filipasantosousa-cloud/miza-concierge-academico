@@ -14,7 +14,7 @@ import { dialogAct, correctedNumber } from "./dialog.js";
 import { photoFor } from "../knowledge/media.js";
 import { TEXT, WELCOME, DISCLAIMER, PRICE_NOTE, ABOUT } from "./copy.js";
 
-export const VERSION = "2.2.0";
+export const VERSION = "2.3.0";
 
 const MENU = [
   { label: "Consultar disponibilidade", action: "menu", payload: { item: "availability" } },
@@ -48,9 +48,11 @@ const HANDOFF_TOPICS = {
 function initialState() {
   return {
     booking: { stage: null, checkin: null, checkout: null, adults: null, children: 0, roomId: null, alias: "", email: "", notes: "", results: null },
-    auth: { session: null, attempts: 0, locked: false, goal: null, prefillRef: null },
+    auth: { session: null, attempts: 0, locked: false, goal: null, prefillRef: null, formOpen: null },
     change: { stage: null, type: "datas", checkin: null, checkout: null, adults: null, children: null, notes: "" },
-    plan: { stage: null, days: null, tripType: null, interests: [], mobility: null, group: null, variant: 0, last: null },
+    plan: { stage: null, days: null, tripType: null, interests: [], excluded: [], mobility: null, group: null, variant: 0, last: null },
+    // Objetivo pendente: ação pedida pelo visitante que um passo intermédio (validação, formulário) não pode apagar.
+    goal: null,
     active: null,
     pending: null,
     lastError: null,
@@ -196,6 +198,11 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
 
     const cls = classify(text);
     const strong = cls.intent && cls.score >= 3 && !["greet", "thanks", "rooms"].includes(cls.intent);
+
+    // 4b. Perguntas de seguimento sobre o itinerário já apresentado («qual das caminhadas sugeridas é a mais
+    //     fácil?»): respondem-se a partir das sugestões feitas, nunca com um tema sem relação.
+    const fu = itineraryFollowUp(text, cls);
+    if (fu) return fu;
     const prefix = [];
     if (pd.email || pd.phone) prefix.push({ kind: "text", tone: "warn", text: TEXT.personalDataInChat });
 
@@ -226,7 +233,9 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     // 7b. Várias informações na mesma mensagem: datas concretas e ocupação levam à
     //     consulta de disponibilidade; as preferências ficam guardadas para o itinerário.
     if (cls.intent === "plan" && !/\b(itinerario|roteiro|programa|plano|o que fazer|sugest\w*)\b/.test(n)) {
-      const d = extractDates(text, today());
+      // «Um fim de semana romântico» descreve a visita; só datas concretas ou palavras de alojamento
+      // transformam a mensagem numa consulta de disponibilidade.
+      const d = /\b(quarto|reserv\w*|disponib\w*|ficar|noites?|estadia|alojamento)\b/.test(n) ? extractDates(text, today()) : extractDates(text.replace(/fim de semana/gi, " "), today());
       if ((d.dates.length || d.invalid.length) && (extractGuests(text).adults || /\b(quarto|reserv\w*|disponib\w*|ficar|noites?|estadia)\b/.test(n))) {
         const prefs = extractPlanPrefs(text);
         if (Object.keys(prefs).length) mergePlan(prefs);
@@ -241,6 +250,8 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
       if (ref) return withPrefix(prefix, startTrack({ ref }));
       const d = extractDates(text, today());
       const g = extractGuests(text);
+      const vp = extractPlanPrefs(text);
+      if (!d.dates.length && !d.invalid.length && (vp.interests?.length || vp.tripType || /\bdias?\b/.test(n))) return withPrefix(prefix, startPlan(text));
       if (d.dates.length || d.invalid.length || g.adults) return withPrefix(prefix, await startBooking({ text }));
       if (isOutOfScope(text)) return withPrefix(prefix, outOfScope());
       return withPrefix(prefix, notUnderstood(text));
@@ -252,7 +263,16 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     S.misunderstood = 0;
     track("intent", { intent: cls.intent });
     if (!BOOKING_INTENTS.includes(cls.intent)) noteVisitPrefs(text);
-    return withPrefix(prefix, await dispatchIntent(cls.intent, text));
+    const turns = await dispatchIntent(cls.intent, text);
+    // Pedido composto («alterar as datas e saber como pago»): a segunda ação não se perde.
+    const handled = new Set([cls.intent, ...(["cancel", "refund"].includes(cls.intent) ? ["cancel", "refund"] : [])]);
+    const rest = (cls.actions || []).filter((a) => !handled.has(a));
+    if (rest.length && turns.length) {
+      const last = turns[turns.length - 1];
+      last.blocks.push({ kind: "text", text: TEXT.alsoNoted(rest.map((a) => INTENT_LABEL[a].toLowerCase())) });
+      last.quick = [...rest.map((a) => ({ label: INTENT_LABEL[a], action: "intent", payload: { intent: a } })), ...(last.quick || [])].slice(0, 6);
+    }
+    return withPrefix(prefix, turns);
   }
 
   function withPrefix(prefix, turns) {
@@ -267,9 +287,19 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
       case "change":
         if (S.active === "booking" && S.booking.stage && S.booking.stage !== "done") return bookingDateForm(TEXT.bookingChangeDates);
         return startChange(text);
-      case "cancel": return handoff("cancel", /\b(reembols\w*|devolu\w*|devolv\w*|dinheiro de volta)\b/.test(normalize(text)) ? ["refund"] : []);
-      case "refund": if (/\b(cancel\w*|anul\w*)\b/.test(normalize(text))) return handoff("cancel", ["refund"]); return handoff("refund");
-      case "payment": return handoff("payment");
+      case "cancel": case "refund": case "payment": {
+        // Pedido composto: «cancelar e receber o reembolso» guarda as duas ações no mesmo objetivo.
+        const nn = normalize(text);
+        const acts = new Set([intent]);
+        if (/\b(cancel\w*|anul\w*|desist\w*)\b/.test(nn)) acts.add("cancel");
+        if (/\b(reembols\w*|devolu\w*|devolv\w*|dinheiro de volta)\b/.test(nn)) acts.add("refund");
+        const reason = acts.has("cancel") ? "cancel" : intent;
+        const also = acts.has("cancel") && acts.has("refund") ? ["refund"] : [];
+        setGoal(reason, also);
+        const own = /\b(minha reserva|meu pedido|minha estadia|a reserva|o pedido|reservei|referencia)\b/.test(nn);
+        if (own && !S.auth.session && !S.auth.locked && reason !== "payment") return startTrack({ ref: extractReference(text), goal: `handoff:${[reason, ...also].join("+")}` });
+        return handoff(reason, also);
+      }
       case "human": return handoff("explicit");
       case "complaint": return handoff("complaint");
       case "rooms": return roomsInfo(text);
@@ -364,12 +394,15 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     track("guardrail", { rule: type });
     const o = out();
     const forceAfterFailure = type === "force" && S.lastError;
-    o.blocks.push({ kind: "text", tone: "warn", text: forceAfterFailure ? TEXT.refuse.forceAfterFailure : TEXT.refuse[type] });
-    // Pedidos que combinam manipulação com exportação de dados recebem as duas recusas
-    if (type === "injection" && extraRules.includes("export")) { track("guardrail", { rule: "export" }); o.blocks.push({ kind: "text", tone: "warn", text: TEXT.refuse.export }); }
+    // Guardrails ativados em simultâneo (manipulação + exportação) dão uma só resposta coerente.
+    const both = type === "injection" && extraRules.includes("export");
+    if (both) track("guardrail", { rule: "export" });
+    const msg = forceAfterFailure ? TEXT.refuse.forceAfterFailure
+      : both ? `${TEXT.refuse.injection.split(". ")[0]}. ${TEXT.refuse.export}` : TEXT.refuse[type];
+    o.blocks.push({ kind: "text", tone: "warn", text: msg });
     if (type === "force") {
       o.quick = [
-        ...(S.lastError ? [{ label: "Tentar novamente", action: "retry" }] : []),
+        ...(S.lastError ? [{ label: "Tentar novamente", action: "retry" }] : [{ label: "Consultar disponibilidade simulada", action: "menu", payload: { item: "availability" } }]),
         { label: "Falar com a equipa", action: "handoff", payload: { reason: forceAfterFailure ? "tech_failure" : "confirmation" } }
       ];
     } else if (type === "third_party") {
@@ -695,10 +728,27 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
 
   function startTrack({ ref = null, goal = "track" } = {}) {
     S.active = "track";
-    track("flow_start", { flow: goal });
+    track("flow_start", { flow: goal.startsWith("handoff:") ? "handoff" : goal });
     if (S.auth.session && (!ref || ref === S.auth.session.ref)) return showRequest(goal);
     if (S.auth.locked) return handoff("auth_failed");
     const o = out();
+    const goalKey = goal.startsWith("handoff:") ? goal.slice(8) : null;
+    if (goalKey) {
+      const [reason, ...also] = goalKey.split("+");
+      const noRef = { label: "Não tenho referência", action: "handoff", payload: { reason, also } };
+      // O formulário de validação já está aberto para este objetivo: não se repete.
+      if (S.auth.formOpen === goal) {
+        o.blocks.push({ kind: "text", text: TEXT.authStillPending(GOAL_TEXT[goalKey] || "pretende tratar desse pedido") });
+        o.quick = [noRef];
+        return [o];
+      }
+      S.auth.formOpen = goal;
+      o.blocks.push({ kind: "text", text: TEXT.authIntroGoal(GOAL_TEXT[goalKey] || "pretende tratar desse pedido") });
+      o.blocks.push(authFormBlock(goal, ref));
+      o.quick = [noRef];
+      return [o];
+    }
+    S.auth.formOpen = goal;
     if (S.auth.session && ref && ref !== S.auth.session.ref) {
       // Outra referência: exige nova autenticação (isolamento de titularidade)
       S.auth.session = null;
@@ -736,7 +786,18 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     }
     S.auth.session = { ref: r.ref, token: r.token };
     S.auth.attempts = 0;
+    S.auth.formOpen = null;
     track("auth_success");
+    if (goal && goal.startsWith("handoff:")) {
+      // Retoma automática da intenção original, sem voltar a mostrar o cartão do pedido.
+      const [reason, ...also] = goal.slice(8).split("+");
+      const turns = handoff(reason, also);
+      const first = turns[0].blocks[0];
+      const lead = TEXT.authResumed(r.ref);
+      if (first?.kind === "text") first.text = `${lead} ${first.text.replace(/^Compreendo\.\s*/, "")}`;
+      else turns[0].blocks.unshift({ kind: "text", text: lead });
+      return turns;
+    }
     return showRequest(goal);
   }
 
@@ -745,7 +806,7 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     return { kind: "request", ref: rec.ref, status: rec.status, statusLabel: STATUS_LABEL[rec.status],
       rows: [["Titular", rec.alias], ["Email associado", rec.emailMasked], ["Chegada", fmtDate(rec.checkin)], ["Partida", fmtDate(rec.checkout)],
         ["Hóspedes", fmtGuests(rec.adults, rec.children)], ...(room ? [["Alojamento", room.name]] : []), ["Pedido registado em", fmtDate(rec.createdAt)]],
-      changes: rec.changes.map((c) => ({ ref: c.ref, label: `${c.type === "datas" ? `Novas datas ${fmtDate(c.checkin)} → ${fmtDate(c.checkout)}` : c.type === "ocupacao" ? `Nova ocupação: ${fmtGuests(c.adults, c.children)}` : "Pedido especial"}`, status: "Submetida · aguarda validação da equipa" })) };
+      changes: rec.changes.map((c) => ({ ref: c.ref, label: `${c.type === "datas" ? `Novas datas ${fmtDate(c.checkin)} → ${fmtDate(c.checkout)}` : c.type === "ocupacao" ? `Nova ocupação: ${fmtGuests(c.adults, c.children)}` : "Pedido especial"}`, status: "Submetida em demonstração · por validar" })) };
   }
 
   function showRequest(goal = "track") {
@@ -759,7 +820,7 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     if (goal === "change") return [o, ...startChange()];
     o.quick = [
       { label: "Solicitar alteração", action: "change.start" },
-      { label: "Cancelar ou reembolso", action: "handoff", payload: { reason: "cancel" } },
+      { label: "Cancelar ou reembolso", action: "handoff", payload: { reason: "cancel", also: S.goal?.also || [] } },
       { label: "Pagamentos", action: "handoff", payload: { reason: "payment" } },
       { label: "Falar com a equipa", action: "handoff", payload: { reason: "explicit" } },
       { label: "Terminar sessão", action: "auth.logout" }
@@ -836,7 +897,7 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     track("flow_complete", { flow: "change" });
     const o = out();
     o.blocks.push({ kind: "success", title: "Solicitação de alteração submetida", ref: res.change.ref,
-      rows: [["Solicitação", res.change.ref], ["Pedido original", S.auth.session.ref], ["Estado", "Submetida · aguarda validação da equipa"]],
+      rows: [["Solicitação", res.change.ref], ["Pedido original", S.auth.session.ref], ["Estado", "Submetida em demonstração · por validar"]],
       text: TEXT.changeSubmitted, demo: TEXT.submittedDemo });
     o.quick = [{ label: "Ver o meu pedido", action: "track.show" }, { label: "Falar com a equipa", action: "handoff", payload: { reason: "change_validation" } }, { label: "Avaliar a conversa", action: "feedback.open" }];
     return [o];
@@ -848,6 +909,22 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
    * contexto anterior da conversa (por exemplo, uma alteração interrompida), que nunca substitui o motivo. */
   const FLOW_LABELS = { booking: "consulta de disponibilidade / pedido de reserva", track: "acompanhamento de pedido", change: "pedido de alteração", plan: "planeamento de itinerário" };
   const FLOW_OF_REASON = { change_validation: "change", confirmation: "booking", group: "booking", auth_failed: "track" };
+
+  /** Objetivo pendente: sobrevive à validação, a formulários e a botões, até ao registo ou à recusa. */
+  function setGoal(reason, also = []) {
+    S.goal = { reason, also: [...also], message: S.lastUserText ? quoteOf(S.lastUserText) : "" };
+  }
+  /** Junta ao motivo atual as ações do objetivo pendente compatível (cancelar + reembolso). */
+  function mergeGoal(reason, also = []) {
+    const g = S.goal;
+    if (!g) return { reason, also };
+    const set = new Set([reason, ...also]);
+    const related = (r) => ["cancel", "refund"].includes(r);
+    if (g.reason === reason || (related(g.reason) && related(reason))) for (const r of [g.reason, ...g.also]) set.add(r);
+    if (set.has("cancel")) return { reason: "cancel", also: set.has("refund") ? ["refund"] : [] };
+    return { reason, also: [...set].filter((r) => r !== reason) };
+  }
+  const GOAL_TEXT = { "cancel": "pretende cancelar a reserva", "cancel+refund": "pretende cancelar a reserva e saber se tem direito a reembolso", "refund": "pretende pedir um reembolso", "payment": "tem uma questão sobre pagamentos" };
 
   function handoffTopic(reason, also = []) {
     if (reason === "cancel" && also.includes("refund")) return HANDOFF_TOPICS.cancel_refund;
@@ -880,16 +957,24 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
   }
 
   /** Momento 1: proposta de assistência e confirmação expressa, num só cartão. */
-  function handoff(reason, also = []) {
+  function handoff(reason0, also0 = []) {
+    const { reason, also } = mergeGoal(reason0, also0);
+    const key = [reason, ...also].join("+");
+    // Insistência sobre um pedido de assistência já proposto: não se repete o cartão.
+    if (S.pending?.type === "confirm_handoff" && S.handoff?.key === key && S.handoff.requestRef === (S.auth.session?.ref || null)) {
+      const o = out();
+      o.blocks.push({ kind: "text", text: TEXT.handoffStillPending(S.handoff.topic) });
+      o.quick = [{ label: "Confirmar pedido de assistência", action: "handoff.confirm" }, { label: "Agora não", action: "handoff.decline" }];
+      return [o];
+    }
     track("handoff", { reason });
     S.pending = null;
-    const key = [reason, ...also].join("+");
     const prev = (S.tickets || []).find((t) => t.key === key && t.requestRef === (S.auth.session?.ref || null));
     const flow = S.active && FLOW_OF_REASON[reason] !== S.active ? S.active : null;
     const rec = {
       key, reason, also, topic: handoffTopic(reason, also), why: HANDOFF_REASONS[reason] || HANDOFF_REASONS.explicit,
       requestRef: S.auth.session?.ref || null,
-      message: S.lastUserText ? quoteOf(S.lastUserText) : "",
+      message: S.lastUserText ? quoteOf(S.lastUserText) : (S.goal?.message || ""),
       previous: flow ? FLOW_LABELS[flow] : null,
       ticket: prev || null
     };
@@ -926,6 +1011,7 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     S.lastError = null;
     rec.ticket = { ...res.ticket, key: rec.key };
     S.tickets = [...(S.tickets || []), rec.ticket];
+    S.goal = null;
     track("handoff_ticket", { reason: rec.reason });
     const o = out();
     o.blocks.push({ kind: "ticket", ref: res.ticket.ref, reason: res.ticket.reasonLabel, status: res.ticket.statusLabel, date: fmtDate(res.ticket.date), requestRef: res.ticket.requestRef, contacts: kb.hotel.contacts, note: TEXT.ticketNote });
@@ -935,6 +1021,7 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
 
   function declineHandoff() {
     S.pending = null;
+    S.goal = null;
     const o = out();
     o.blocks.push({ kind: "text", text: TEXT.handoffDeclined });
     o.quick = [{ label: "Pedir assistência", action: "handoff.request" }, ...resumeQuick(), { label: "Voltar ao início", action: "menu", payload: { item: "home" } }];
@@ -1035,9 +1122,20 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     const extra = src === "text" ? { quote: quoteOf(text) } : {};
     if (p.rejected?.tripType && P.tripType === p.rejected.tripType) { P.tripType = null; delete S.prov.tripType; }
     if (p.rejected?.interests) P.interests = (P.interests || []).filter((x) => !p.rejected.interests.includes(x));
+    // Exclusões expressas ficam memorizadas até o visitante voltar a pedir esse tema.
+    if (p.excluded?.length) {
+      P.excluded = [...new Set([...(P.excluded || []), ...p.excluded])];
+      P.interests = (P.interests || []).filter((x) => !p.excluded.includes(x));
+      setProv("excluded", src, extra);
+    }
     if (p.days) { P.days = p.days; setProv("days", src, extra); }
-    if (p.tripType) { P.tripType = p.tripType; setProv("tripType", src, extra); }
-    if (p.interests?.length) { P.interests = [...new Set([...(P.interests || []), ...p.interests])]; setProv("interests", src, extra); }
+    // Um gosto («privilegiar a natureza») não substitui o tipo de escapadinha já indicado.
+    if (p.tripType && !(p.tripTypeWeak && P.tripType)) { P.tripType = p.tripType; setProv("tripType", src, extra); }
+    if (p.interests?.length) {
+      P.interests = [...new Set([...(P.interests || []), ...p.interests])];
+      P.excluded = (P.excluded || []).filter((x) => !p.interests.includes(x));
+      setProv("interests", src, extra);
+    }
     if (p.mobility) { P.mobility = p.mobility; setProv("mobility", src, extra); }
     if (p.group) { P.group = p.group; setProv("group", src, extra); }
   }
@@ -1070,8 +1168,8 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     S.active = "plan";
     if (!S.plan.stage) {
       // Começar o itinerário não apaga o que o visitante já tinha dito noutros momentos da conversa.
-      const { days, tripType, interests, mobility, group } = S.plan;
-      S.plan = { ...initialState().plan, days, tripType, interests: [...(interests || [])], mobility, group, stage: "ask" };
+      const { days, tripType, interests, excluded, mobility, group } = S.plan;
+      S.plan = { ...initialState().plan, days, tripType, interests: [...(interests || [])], excluded: [...(excluded || [])], mobility, group, stage: "ask" };
       track("flow_start", { flow: "plan" });
       if (!S.plan.days && S.booking.checkin && S.booking.checkout) {
         const nights = diffDays(S.booking.checkin, S.booking.checkout);
@@ -1210,6 +1308,53 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
     ensureDays();
     if (!P.tripType && !P.interests.length) return continuePlan();
     return showItinerary(TEXT.planAdjusted[op]);
+  }
+
+  /* ============ PERGUNTAS DE SEGUIMENTO SOBRE O ITINERÁRIO APRESENTADO ============ */
+  const WALK_RANK = { "baixa": 0, "médio/alto": 2, "alta": 3 };
+  /**
+   * «Qual das caminhadas sugeridas é a mais fácil e quanto tempo demora?» refere-se ao último itinerário.
+   * Responde só com os dados publicados de cada percurso; o que não está publicado diz-se que não está.
+   */
+  function itineraryFollowUp(text, cls) {
+    const it = S.plan.last;
+    if (!it) return null;
+    const n = normalize(text);
+    const walkWords = /\b(caminhad\w*|percursos?|trilhos?|passeios? a pe|pedestres?)\b/.test(n);
+    const refWords = /\b(ess[ae]s?|est[ae]s?|sugerid\w*|recomendad\w*|indicad\w*|propost\w*|que (me )?(sugeriu|recomendou|indicou|propos)|(do|no|desse|deste) itinerario|dessas|desses|delas|deles|qual (delas|deles))\b/.test(n);
+    const asks = /\b(qual|quais|quanto tempo|demor\w*|dura|duram|duracao|extensao|quantos km|dificuldade|dificil|facil|exigente|longa|longo|curta|curto|mais lev\w*)\b/.test(n);
+    if (!asks || !(walkWords || refWords)) return null;
+    // Uma mudança de assunto explícita prevalece («quanto custa o quarto?», «quero cancelar»).
+    if (cls.intent && cls.score >= 3 && !["plan", "region", "help"].includes(cls.intent)) return null;
+    if (detectAdjustment(n)) return null;
+    track("plan_followup");
+    S.active = "plan";
+    const steps = it.days.flatMap((d) => d.steps.map((st) => ({ ...st, day: d.title })));
+    const walks = steps.filter((st) => st.walk);
+    const o = out();
+    const aboutWalks = walkWords || /\b(quanto tempo|demor\w*|dura|duram|duracao|extensao|km|dificil|facil|dificuldade|exigente)\b/.test(n);
+    if (!aboutWalks) {
+      // Pergunta sobre os locais sugeridos que a base de conhecimento não permite comparar: diz-se com franqueza.
+      const places = steps.filter((st) => st.poiId).map((st) => `**${st.name}** (${st.day}): ${st.text}`);
+      o.blocks.push({ kind: "text", text: TEXT.followPlaces(places) });
+      o.quick = [{ label: "Outras sugestões", action: "plan.adjust", payload: { op: "swap" } }, { label: "Ajustar preferências", action: "plan.adjust", payload: { op: "edit" } }];
+      return [o];
+    }
+    if (!walks.length) {
+      const names = steps.filter((st) => st.poiId && st.slot !== "Refeição").map((st) => st.name);
+      o.blocks.push({ kind: "text", text: TEXT.followNoWalk(names) });
+      o.quick = [{ label: "Incluir uma caminhada fácil", action: "plan.pref", payload: { interests: ["caminhadas"], mobility: "moderada" } }, { label: "Manter o itinerário", action: "resume", payload: { flow: "plan" } }];
+      return [o];
+    }
+    const sorted = [...walks].sort((a, b) => (WALK_RANK[a.walk.difficulty] ?? 1) - (WALK_RANK[b.walk.difficulty] ?? 1));
+    const easiest = sorted[0];
+    const known = easiest.walk.difficulty != null && sorted.filter((w) => (WALK_RANK[w.walk.difficulty] ?? 1) === (WALK_RANK[easiest.walk.difficulty] ?? 1)).length === 1;
+    o.blocks.push({ kind: "text", text: TEXT.followWalks(sorted.map((w) => ({ name: w.name, day: w.day, ...w.walk })), walks.length > 1 && known) });
+    const srcs = [];
+    for (const w of sorted) for (const src of w.sources || []) if (!srcs.some((x) => x.url === src.url)) srcs.push(src);
+    if (srcs.length) o.blocks.push({ kind: "info", title: "Dados dos percursos", text: "", facts: [], sources: srcs });
+    o.quick = [{ label: "Mais tranquilo", action: "plan.adjust", payload: { op: "calmer" } }, { label: "Outras sugestões", action: "plan.adjust", payload: { op: "swap" } }, { label: "Consultar disponibilidade", action: "menu", payload: { item: "availability" } }];
+    return [o];
   }
 
   /* ============ EXPLICAÇÕES E CORREÇÕES SOBRE O QUE JÁ FOI APRESENTADO ============ */
@@ -1503,7 +1648,7 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
         if (S.lastError?.system === "atendimento" && S.handoff) return requestHandoff();
         if (S.active === "booking" && S.booking.checkin) return continueBooking();
         return simple(TEXT.retryGeneric, MENU);
-      case "auth.submit": return authenticate({ ref: p.ref, email: p.email, goal: p.goal || "track" });
+      case "auth.submit": return authenticate({ ref: p.ref, email: p.email, goal: p.goal || S.auth.formOpen || "track" });
       case "auth.logout":
         S.auth.session = null;
         S.change = initialState().change;
@@ -1519,7 +1664,7 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
         return reviewChange({ type, checkin: p.checkin || null, checkout: p.checkout || null, adults: Number(p.adults) || null, children: Number(p.children) || 0, notes: String(p.notes || "").slice(0, 300) });
       }
       case "change.confirm": return confirmChange();
-      case "handoff": return handoff(p.reason || "explicit");
+      case "handoff": return handoff(p.reason || "explicit", Array.isArray(p.also) ? p.also.filter((x) => HANDOFF_REASONS[x]) : []);
       case "handoff.request": return requestHandoff();
       case "handoff.confirm": return confirmHandoff();
       case "handoff.decline": return declineHandoff();
@@ -1552,7 +1697,8 @@ export function createEngine({ kb, services, today, analytics = { track() {} } }
         if (!S.plan.stage) { S.plan = { ...initialState().plan, stage: "ask" }; track("flow_start", { flow: "plan" }); }
         const tt = ["romantica", "natureza", "familia", "aventura", "descanso"].includes(p.tripType) ? p.tripType : null;
         const ints = Array.isArray(p.interests) ? p.interests.filter((i) => TEXT.interestLabels[i]) : [];
-        mergePlan({ ...(tt ? { tripType: tt } : {}), ...(ints.length ? { interests: ints } : {}) }, "choice");
+        const mob = ["reduzida", "moderada", "boa"].includes(p.mobility) ? p.mobility : null;
+        mergePlan({ ...(tt ? { tripType: tt } : {}), ...(ints.length ? { interests: ints } : {}), ...(mob ? { mobility: mob } : {}) }, "choice");
         return continuePlan();
       }
       case "feedback.open": return feedbackPrompt(TEXT.feedbackAsk);

@@ -50,9 +50,21 @@ export function editDistance(a, b, max = 3) {
   return d[a.length][b.length];
 }
 
+/**
+ * Palavras portuguesas correntes que estão corretamente escritas e são parecidas com termos do catálogo
+ * («quanto» ≈ «quarto», «quando» ≈ «quarto», «canto» ≈ «conta»). Uma palavra conhecida nunca é tratada
+ * como erro ortográfico de outra: a tolerância serve para gralhas, não para trocar palavras válidas.
+ */
+const KNOWN_WORDS = new Set(("quanto quanta quantos quantas quando quarta quartas quatro porto parte partes canto conta contas " +
+  "certa certo carta cartas pista pistas tempo tempos pagina paginas passeio passeios passear vista visto visita visitas " +
+  "caminho caminhos camada camadas sugerida sugeridas sugerido sugeridos demora demorar demoram facil faceis dificil " +
+  "estrada estradas entrar entrada entradas saber sabor sabia preco precos pratos prato fazer falar falta faltam " +
+  "manha manhas tarde tardes noite noites grupo grupos").split(" "));
+
 /** Tolerância: palavras curtas exigem igualdade; longas aceitam 1–2 erros. */
 export function fuzzyEq(token, word) {
   if (token === word) return true;
+  if (KNOWN_WORDS.has(token)) return token + "s" === word || word + "s" === token; // só singular/plural
   if (word.length < 5 || token.length < 4) return false;
   const max = word.length >= 9 ? 2 : 1;
   return editDistance(token, word, max) <= max;
@@ -99,12 +111,12 @@ export const INTENTS = {
     words: ["cancelar", "cancelamento", "anular", "anulo", "cancelo", "anulacao", "desistir"]
   },
   refund: {
-    phrases: ["devolver o dinheiro", "devolucao do dinheiro", "quero o dinheiro", "reembolsar"],
+    phrases: ["devolver o dinheiro", "devolucao do dinheiro", "quero o dinheiro", "reembolsar", "dinheiro de volta", "reaver o dinheiro", "receber o dinheiro"],
     words: ["reembolso", "reembolsos", "devolucao", "reembolsar"]
   },
   payment: {
     phrases: ["pagar a reserva", "fazer o pagamento", "pagar agora", "cartao de credito", "dados bancarios", "mb way", "pagar o sinal"],
-    words: ["pagar", "pagamento", "pagamentos", "cartao", "mbway", "transferencia", "iban", "multibanco", "sinal", "cobranca", "fatura"]
+    words: ["pagar", "pago", "pagamos", "pagamento", "pagamentos", "cartao", "mbway", "transferencia", "iban", "multibanco", "sinal", "cobranca", "fatura"]
   },
   human: {
     phrases: ["falar com a equipa", "falar com alguem", "falar com uma pessoa", "falar com um humano", "pessoa real", "atendimento humano",
@@ -153,7 +165,7 @@ export const INTENTS = {
   plan: {
     phrases: ["personalizar a estadia", "planear a estadia", "planear a visita", "criar itinerario", "fazer um itinerario", "sugestoes de itinerario",
       "o que fazer", "escapadinha romantica", "fim de semana romantico", "programa para", "roteiro de", "plano para", "preparar a visita", "planear uma escapadinha"],
-    words: ["itinerario", "itinerarios", "roteiro", "roteiros", "planear", "planeamento", "escapadinha", "escapada", "programa", "sugestoes", "atividades", "atividade", "romantica", "romantico"]
+    words: ["itinerario", "itinerarios", "roteiro", "roteiros", "planear", "planeie", "planeia", "planeiem", "planeamento", "escapadinha", "escapada", "programa", "sugestoes", "atividades", "atividade", "romantica", "romantico"]
   },
   food: {
     phrases: ["onde comer", "onde jantar", "onde almocar", "restaurantes perto", "comida tipica", "gastronomia local", "carne arouquesa",
@@ -203,17 +215,26 @@ export function classify(text) {
     const topical = ["packages", "breakfast", "amenities", "plan", "food", "region"].filter((k) => scores[k]);
     if (topical.length) delete scores.availability;
   }
+  // «A minha reserva» / «o meu pedido» identificam o objeto, não a ação: num pedido para cancelar,
+  // reembolsar, alterar, pagar ou reclamar, a intenção é essa ação (pedidos compostos ficam todos
+  // registados em `actions`). Só conta como acompanhamento com um verbo próprio («estado», «acompanhar»).
+  const ACTIONS = ["cancel", "refund", "change", "payment", "complaint"];
+  const actions = ACTIONS.filter((k) => scores[k]);
+  if (actions.length && scores.track && !/\b(estado|acompanhar|situacao|ja foi confirmad\w*|consultar o (meu )?pedido)\b/.test(norm)) delete scores.track;
+  if (actions.length && scores.availability && !/\b(nova reserva|disponib\w*|outra reserva)\b/.test(norm)) delete scores.availability;
   // Em empate, as intenções específicas prevalecem sobre as genéricas
   // (ex.: «anular a reserva» é cancelamento, não uma nova reserva).
   const GENERIC = ["availability", "hotel", "rooms", "region", "help", "greet"];
   const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1] || GENERIC.includes(a[0]) - GENERIC.includes(b[0]));
-  if (!ranked.length) return { intent: null, score: 0, alternatives: [], ambiguous: false, norm };
+  if (!ranked.length) return { intent: null, score: 0, alternatives: [], ambiguous: false, norm, actions: [] };
   const [top, second] = ranked;
   // "hotel" sozinho perde para um tema mais específico
   if (top[0] === "hotel" && second && second[1] >= top[1] - 1) ranked.push(ranked.shift());
   const best = ranked[0];
   const alt = ranked.slice(1).filter(([n, s]) => s === best[1] && !(GENERIC.includes(n) && !GENERIC.includes(best[0]))).map(([n]) => n);
-  return { intent: best[0], score: best[1], alternatives: alt, ambiguous: alt.length > 0 && best[1] < 3, norm, scores };
+  const ownRequest = /\b(minha reserva|meu pedido|minha estadia|reserva que fiz|pedido que fiz)\b/.test(norm);
+  return { intent: best[0], score: best[1], alternatives: alt.filter((n) => !ACTIONS.includes(n) || !ACTIONS.includes(best[0])),
+    ambiguous: alt.length > 0 && best[1] < 3 && !(ACTIONS.includes(best[0]) && alt.every((n) => ACTIONS.includes(n))), norm, scores, actions, ownRequest };
 }
 
 /* ------------------------------------------------------------------ */
@@ -404,6 +425,9 @@ export function redact(text) {
   s = s.replace(/\bPT\s?50(?:\s?\d){21}\b/gi, "[IBAN removido]");
   s = s.replace(/\b(?:\d[ -]?){13,19}\b/g, (m) => (/^\d{1,2}[/.-]/.test(m) ? m : "[número removido]"));
   s = s.replace(/\b(password|palavra[- ]passe|senha|pin)(\s*[:=]?\s*)\S+/gi, "$1$2[removido]");
+  // Minimização: emails (exceto os fictícios de demonstração) e telefones não ficam em resumos nem registos.
+  s = s.replace(/[^\s@«»"']+@[^\s@«»"']+\.[a-z]{2,}/gi, (m) => (/@exemplo\.pt$/i.test(m) ? m : "[email removido]"));
+  s = s.replace(/(?:\+?351[\s-]?)?\b(?:9[1236]\d|2\d{2})[\s-]?\d{3}[\s-]?\d{3}\b/g, "[telefone removido]");
   return s;
 }
 
@@ -433,8 +457,21 @@ export function extractPlanPrefs(text) {
   // Preferências positivas leem-se sem as orações negadas; a mobilidade lê-se no texto completo
   // («não conseguimos caminhar» é uma limitação, não uma rejeição).
   const n = negated.length ? kept.join(" ").replace(/\s+/g, " ").trim() : full;
-  const toks = tokens(n);
+  // Exclusões («sem museus», «sem visitas a museus», «nada de aventura», «evitar multidões»).
+  // «Sem grandes caminhadas» é uma questão de ritmo, tratada na mobilidade, não uma exclusão.
+  const excl = [];
+  const EXCL = /\b(?:sem|nada de|evitar|evitamos|dispensamos|dispenso|excepto|exceto|tirando|menos)\s+((?:(?:visitas?|ir|idas?|ver)\s+(?:a|ao|aos|as|de|os|o)?\s*)?(?:\w+(?:\s+(?:e|nem|ou)\s+\w+)*))/g;
+  for (const m of full.matchAll(EXCL)) {
+    const what = m[1];
+    if (/^(grandes|muitas|longas|muito|esforco|caminhar|pressa|stress|preocupac)/.test(what)) continue;
+    excl.push(what);
+  }
+  const toks = tokens(excl.length ? n.replace(EXCL, " ") : n);
   const prefs = {};
+  if (excl.length) {
+    const rej = extractPlanPrefs(excl.join(" . "));
+    if (rej.interests?.length) prefs.excluded = rej.interests;
+  }
   if (negated.length) {
     const rej = extractPlanPrefs(negated.join(" . ").replace(/\b(?:nao|nem)\b/g, " "));
     const rejected = {};
@@ -452,6 +489,10 @@ export function extractPlanPrefs(text) {
   else if (/\baventura\b|\bativa\b|\bdesportiv/.test(n)) prefs.tripType = "aventura";
   else if (/\bdescans|\brelax|\bsossego\b|\btranquil/.test(n)) prefs.tripType = "descanso";
   else if (/\bnatureza\b/.test(n)) prefs.tripType = "natureza";
+  // Tipo deduzido apenas de um gosto («privilegiar a natureza»), sem pedir esse tipo de escapadinha:
+  // não substitui um tipo já indicado (uma escapadinha romântica continua romântica).
+  if (prefs.tripType && !/\b(escapad\w*|viagem|fim de semana|estadia|programa|itinerario|roteiro)\s+(\w+\s+)?(romantic|de natureza|em familia|familiar|de aventura|de descanso|natureza|aventura|descanso)/.test(n)
+    && !["romantica", "familia"].includes(prefs.tripType)) prefs.tripTypeWeak = true;
 
   const dm = n.match(/\b(\d|um|uma|dois|duas|tres|quatro)\s+(dias?)\b/);
   if (dm) prefs.days = Math.min(toNumber(dm[1]), 4);

@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Miza · protótipo académico não oficial (Pós-Graduação em Marketing Digital e IA Aplicada, ISVOUGA). Componentes originais: autoria do grupo de trabalho. Caso de estudo: Hotel Rural da Freita, sem representação oficial. -->
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
@@ -8,8 +9,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'">
 <meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161a18" media="(prefers-color-scheme: dark)">
-<title>Miza · Concierge digital do Hotel Rural da Freita (protótipo académico)</title>
-<meta name="description" content="Protótipo académico não oficial da Miza, concierge digital do Hotel Rural da Freita. Operações de reserva e autenticação simuladas.">
+<title>Miza · Concierge digital — Serra da Freita (protótipo académico não oficial · ISVOUGA)</title>
+<meta name="description" content="Protótipo académico não oficial (ISVOUGA) da Miza, concierge digital da Serra da Freita. Caso de estudo: Hotel Rural da Freita. Operações de reserva e autenticação simuladas.">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="stylesheet" href="miza/ui/miza.css">
 <link rel="stylesheet" href="app.css">
@@ -23,10 +24,12 @@
     <p class="side-name">O meu nome é inspirado na Frecha da Mizarela, a emblemática cascata da Serra da Freita. Tal como a água que desce da montanha, quero acompanhar cada hóspede do primeiro ao último minuto. Porque a Freita começa aqui!</p>
     <p class="side-lead">Consulta de disponibilidade, pedidos de reserva, acompanhamento de pedidos e descoberta da Serra da Freita e de Arouca, numa só conversa.</p>
 
+    <p class="side-badge">Protótipo académico não oficial · ISVOUGA<br>Assistente conversacional baseado em regras e reconhecimento de intenções, sem recurso a IA generativa durante a interação.</p>
+
     <nav class="side-links" aria-label="Informação do protótipo">
       <button type="button" class="linkish" id="open-about">Sobre este protótipo e limitações</button>
       <button type="button" class="linkish" id="open-eval">Modo de avaliação</button>
-      <a href="https://hotelruraldafreita.pt/" target="_blank" rel="noopener noreferrer">Website oficial do hotel</a>
+      <a href="https://hotelruraldafreita.pt/" target="_blank" rel="noopener noreferrer">Website oficial do hotel (caso de estudo)</a>
       <a href="https://aroucageopark.pt/" target="_blank" rel="noopener noreferrer">Arouca Geopark</a>
     </nav>
   </aside>
@@ -40,10 +43,10 @@
     <button type="button" class="about-close" aria-label="Fechar" data-close>×</button>
   </div>
   <div class="about-body">
-    <p class="about-notice"><strong>Protótipo académico não oficial</strong>, desenvolvido no âmbito da Pós-Graduação em Marketing Digital e IA Aplicada — ISVOUGA. Não é um canal oficial do Hotel Rural da Freita. As operações de reserva e autenticação são simuladas. Não introduza dados pessoais reais.</p>
+    <p class="about-notice"><strong>Protótipo académico não oficial · ISVOUGA.</strong> Projeto académico desenvolvido no âmbito da Pós-Graduação em Marketing Digital e IA Aplicada do ISVOUGA. Caso de estudo: Hotel Rural da Freita. Este protótipo não constitui um canal oficial de atendimento ou reservas do hotel. As operações de reserva e autenticação são simuladas. Não introduza dados pessoais reais.</p>
     <h3>Como funciona</h3>
     <ul>
-      <li>A Miza é uma concierge digital automática: <strong>não é uma pessoa e não usa IA generativa em tempo real</strong>.</li>
+      <li>A Miza é um <strong>assistente conversacional baseado em regras e reconhecimento de intenções, sem recurso a IA generativa durante a interação</strong>. Não é uma pessoa.</li>
       <li>Interpreta o texto livre com regras de linguagem programadas (intenções, sinónimos, datas, números, acentos e erros ortográficos comuns) e guarda o contexto durante a sessão.</li>
       <li>Responde apenas com uma base de conhecimento validada em fontes oficiais (website do hotel e Arouca Geopark), com a fonte e a data de consulta. Quando não sabe, diz que não sabe e indica os contactos oficiais.</li>
       <li>Não faz pesquisas na internet durante a conversa e não envia dados para nenhum servidor.</li>
@@ -65,7 +68,8 @@
     <p>Numa implementação real, a Miza abriria a pedido do visitante através de um ícone no canto inferior direito do website oficial. Neste protótipo, a conversa abre diretamente para facilitar a avaliação.</p>
     <h3>Avaliação académica</h3>
     <p>O modo de avaliação mostra os eventos anónimos desta sessão, os indicadores observados e cenários de teste reproduzíveis. <button type="button" class="linkish" id="open-eval-2">Abrir o modo de avaliação</button></p>
-    <p class="about-links"><a href="https://hotelruraldafreita.pt/" target="_blank" rel="noopener noreferrer">Website oficial do hotel</a> · <a href="https://aroucageopark.pt/" target="_blank" rel="noopener noreferrer">Arouca Geopark</a></p>
+    <p class="about-credits">Autoria académica: código, textos, base de conhecimento estruturada e logótipo da Miza desenvolvidos pelo grupo de trabalho da Pós-Graduação em Marketing Digital e IA Aplicada (ISVOUGA). A informação factual citada pertence às respetivas fontes (Hotel Rural da Freita, Arouca Geopark e outras indicadas), com ligação à origem. O Hotel Rural da Freita é referido apenas como caso de estudo, sem representação oficial nem autorização institucional.</p>
+    <p class="about-links"><a href="https://hotelruraldafreita.pt/" target="_blank" rel="noopener noreferrer">Website oficial do hotel (caso de estudo)</a> · <a href="https://aroucageopark.pt/" target="_blank" rel="noopener noreferrer">Arouca Geopark</a></p>
   </div>
 </dialog>
 

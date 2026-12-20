@@ -326,7 +326,7 @@
   .mz-chip{box-shadow:none}
   .mz-composer{margin:0 10px calc(4px + env(safe-area-inset-bottom))}
   .mz-input{font-size:16px}
-  .mz-foot span{display:none}
+  .mz-foot span{font-size:10px;line-height:1.3}
   .mz-foot{padding:0 14px 6px}
   .mz-hide-narrow{display:none}
 }

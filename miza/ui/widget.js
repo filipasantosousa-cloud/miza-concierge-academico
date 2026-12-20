@@ -66,14 +66,14 @@ export function mountMiza(root, { onAbout } = {}) {
       avatar("mz-avatar"),
       h("div", { class: "mz-id" },
         h("div", { class: "mz-name-row" }, h("h2", { id: "miza-title" }, "Miza"), h("p", { class: "mz-tagline" }, "A Freita começa aqui!")),
-        h("p", { class: "mz-ai" }, h("span", { class: "mz-dot", "aria-hidden": "true" }), "Concierge digital do Hotel Rural da Freita")),
+        h("p", { class: "mz-ai" }, h("span", { class: "mz-dot", "aria-hidden": "true" }), "Concierge digital — Serra da Freita")),
       h("div", { class: "mz-head-actions" },
         iconBtn("Falar com a equipa", ICON.person, () => send({ type: "action", action: "handoff", payload: { reason: "explicit" } }, "Falar com a equipa")),
         resetBtn,
         onAbout ? iconBtn("Sobre este protótipo", ICON.info, () => onAbout(), "mz-only-narrow") : null)),
     log, status, quick, composer,
     h("footer", { class: "mz-foot" },
-      h("span", {}, `Miza v${VERSION} · Protótipo académico não oficial · Sem IA generativa`),
+      h("span", {}, `Miza ${VERSION.split(".").slice(0, 2).join(".")} · Sem IA generativa · Protótipo académico não oficial · ISVOUGA`),
       h("button", { type: "button", class: "mz-linkbtn", onclick: () => send({ type: "action", action: "feedback.open" }, "Avaliar a conversa") }, "Avaliar conversa")));
 
   root.append(panel);
