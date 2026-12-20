@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a18" media="(prefers-color-scheme: dark)">
+<title>Miza · Concierge digital do Hotel Rural da Freita (protótipo académico)</title>
+<meta name="description" content="Protótipo académico não oficial da Miza, concierge digital do Hotel Rural da Freita. Operações de reserva e autenticação simuladas.">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="miza/ui/miza.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#miza-panel">Ir para a conversa</a>
+<div class="app">
+  <aside class="side" aria-labelledby="side-title">
+    <img class="side-logo" src="assets/miza-logo.png" width="512" height="512" alt="Logótipo da Miza: cascata entre escarpas, com um pinheiro, desenhada a traço dentro de um círculo">
+    <h1 id="side-title">Miza</h1>
+    <p class="side-name">O meu nome é inspirado na Frecha da Mizarela, a emblemática cascata da Serra da Freita. Tal como a água que desce da montanha, quero acompanhar cada hóspede do primeiro ao último minuto. Porque a Freita começa aqui!</p>
+    <p class="side-lead">Consulta de disponibilidade, pedidos de reserva, acompanhamento de pedidos e descoberta da Serra da Freita e de Arouca, numa só conversa.</p>
+
+    <nav class="side-links" aria-label="Informação do protótipo">
+      <button type="button" class="linkish" id="open-about">Sobre este protótipo e limitações</button>
+      <button type="button" class="linkish" id="open-eval">Modo de avaliação</button>
+      <a href="https://hotelruraldafreita.pt/" target="_blank" rel="noopener noreferrer">Website oficial do hotel</a>
+      <a href="https://aroucageopark.pt/" target="_blank" rel="noopener noreferrer">Arouca Geopark</a>
+    </nav>
+  </aside>
+
+  <main class="chat" id="chat"></main>
+</div>
+
+<dialog class="about" id="about" aria-labelledby="about-title">
+  <div class="about-head">
+    <h2 id="about-title">Sobre a Miza</h2>
+    <button type="button" class="about-close" aria-label="Fechar" data-close>×</button>
+  </div>
+  <div class="about-body">
+    <p class="about-notice"><strong>Protótipo académico não oficial</strong>, desenvolvido no âmbito da Pós-Graduação em Marketing Digital e IA Aplicada — ISVOUGA. Não é um canal oficial do Hotel Rural da Freita. As operações de reserva e autenticação são simuladas. Não introduza dados pessoais reais.</p>
+    <h3>Como funciona</h3>
+    <ul>
+      <li>A Miza é uma concierge digital automática: <strong>não é uma pessoa e não usa IA generativa em tempo real</strong>.</li>
+      <li>Interpreta o texto livre com regras de linguagem programadas (intenções, sinónimos, datas, números, acentos e erros ortográficos comuns) e guarda o contexto durante a sessão.</li>
+      <li>Responde apenas com uma base de conhecimento validada em fontes oficiais (website do hotel e Arouca Geopark), com a fonte e a data de consulta. Quando não sabe, diz que não sabe e indica os contactos oficiais.</li>
+      <li>Não faz pesquisas na internet durante a conversa e não envia dados para nenhum servidor.</li>
+    </ul>
+    <h3>O que é simulado</h3>
+    <ul>
+      <li>Disponibilidade, valores estimados das estadias, pedidos de reserva e de alteração, autenticação e estados dos pedidos. Não há ligação ao sistema de reservas nem ao CRM do hotel: essa integração é uma premissa de conceção.</li>
+      <li>Nenhum pedido é enviado ao hotel, nenhum email é enviado e nenhum pagamento é processado. Os pedidos fictícios ficam apenas neste separador do navegador e desaparecem ao reiniciar a conversa ou fechar o separador.</li>
+      <li>Para testar, use os dados de demonstração propostos nos formulários (emails terminados em @exemplo.pt).</li>
+    </ul>
+    <h3>Limitações</h3>
+    <ul>
+      <li>Compreende português de Portugal. Frases muito longas, com vários pedidos diferentes ou formulações imprevistas podem não ser compreendidas: nesse caso, a Miza pede para reformular ou mostra opções.</li>
+      <li>A informação foi consultada a 20 de dezembro de 2026 e pode mudar. Preços «desde» são valores de referência; disponibilidade e tarifa final ficam sujeitas a confirmação pela equipa do hotel.</li>
+      <li>Não garante horários, condições de acesso, segurança de percursos nem meteorologia em tempo real.</li>
+      <li>A autenticação é simulada e não é um mecanismo real de segurança. A indicação para não indexar a página nos motores de pesquisa também não protege o acesso.</li>
+    </ul>
+    <h3>Integração prevista</h3>
+    <p>Numa implementação real, a Miza abriria a pedido do visitante através de um ícone no canto inferior direito do website oficial. Neste protótipo, a conversa abre diretamente para facilitar a avaliação.</p>
+    <h3>Avaliação académica</h3>
+    <p>O modo de avaliação mostra os eventos anónimos desta sessão, os indicadores observados e cenários de teste reproduzíveis. <button type="button" class="linkish" id="open-eval-2">Abrir o modo de avaliação</button></p>
+    <p class="about-links"><a href="https://hotelruraldafreita.pt/" target="_blank" rel="noopener noreferrer">Website oficial do hotel</a> · <a href="https://aroucageopark.pt/" target="_blank" rel="noopener noreferrer">Arouca Geopark</a></p>
+  </div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

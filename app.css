@@ -1,0 +1,117 @@
+/* =====================================================================
+   Miza · Página do protótipo (apresentação autónoma, v2.2)
+   Computador: painel de identidade imersivo à esquerda, conversa à direita.
+   Telemóvel: a conversa ocupa o ecrã; a informação abre num painel.
+   Cores a partir das variáveis de miza.css (tema claro e escuro).
+   ===================================================================== */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--mz-ink);font:15px/1.55 var(--mz-sans);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(90% 70% at 100% 0%,rgba(169,221,227,.22),transparent 60%),radial-gradient(70% 60% at 0% 100%,rgba(141,165,146,.18),transparent 60%),var(--mz-bg)}
+a{color:var(--mz-water-d);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--mz-water-d);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:8px;z-index:10;background:var(--mz-surface);color:var(--mz-ink);padding:8px 12px;border-radius:8px}
+.skip:focus{left:8px}
+
+.app{height:100dvh;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,900px);justify-content:center;gap:24px;padding:22px}
+
+/* Painel de identidade */
+.side{position:relative;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:26px 26px 20px;border-radius:24px;color:#fff;isolation:isolate;
+  background:radial-gradient(circle at 100% 100%,transparent 0 150px,rgba(255,255,255,.10) 150px 151px,transparent 152px 190px,rgba(255,255,255,.06) 190px 191px,transparent 192px 236px,rgba(255,255,255,.04) 236px 237px,transparent 238px),radial-gradient(120% 70% at 100% 0%,rgba(122,175,166,.55),transparent 60%),linear-gradient(165deg,#2c4636 0%,#1e3528 55%,#173039 100%);
+  box-shadow:0 2px 6px rgba(27,35,30,.08),0 20px 50px rgba(27,35,30,.20);scrollbar-width:thin}
+/* anéis decorativos no fundo (sem elementos posicionados, para não criar scroll) */
+.side-logo{width:108px;height:108px;border-radius:50%;background:#fff;align-self:flex-start;box-shadow:0 0 0 6px rgba(255,255,255,.14),0 16px 36px rgba(0,0,0,.28)}
+.side h1{margin:10px 0 0;font:600 48px/1 var(--mz-serif);letter-spacing:.01em;color:#fff}
+.side-tagline{margin:2px 0 0;font:500 24px/1.2 var(--mz-serif);color:#bfe6ea}
+.side-sub{margin:2px 0 0;font:600 11.5px/1.4 var(--mz-sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.side-lead{margin:auto 0;padding-bottom:48px;color:rgba(255,255,255,.9);font-size:14.5px}
+.side-name{margin:12px 0 0;font:500 14.5px/1.45 var(--mz-serif);color:rgba(255,255,255,.86)}
+.side-start{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.side-start button{font:600 13.5px/1.2 var(--mz-sans);padding:9px 15px;min-height:38px;border:1px solid rgba(255,255,255,.32);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;backdrop-filter:blur(4px);transition:background .15s,border-color .15s,color .15s}
+.side-start button:hover{background:#fff;color:#1e3528;border-color:#fff}
+.side-start button:focus-visible{outline:2px solid #bfe6ea}
+.side-notice{margin-top:4px;padding:12px 14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.16);border-radius:14px;font-size:12.5px;color:rgba(255,255,255,.82)}
+.side-notice strong{color:#fff;font-size:13px}
+.side-notice p{margin:4px 0 0}
+.side-links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.side-links a,.side-links .linkish{color:#cfeef1}
+.side-links :focus-visible{outline:2px solid #bfe6ea}
+.linkish{border:0;background:none;padding:0;font:600 13.5px var(--mz-sans);color:var(--mz-water-d);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+.chat{min-height:0;height:100%}
+.mz-only-narrow{display:none}
+
+/* Painel «Sobre» */
+.about,.ev-dialog{border:1px solid var(--mz-line);border-radius:20px;padding:0;color:var(--mz-ink);background:var(--mz-surface);font:15px/1.55 var(--mz-sans);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.about{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.about::backdrop,.ev-dialog::backdrop{background:rgba(15,25,19,.5);backdrop-filter:blur(2px)}
+.about-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--mz-line);position:sticky;top:0;background:var(--mz-surface);z-index:1}
+.about-head h2{margin:0;font:600 23px var(--mz-serif)}
+.about-close,.ev-close{border:0;background:none;color:inherit;font-size:28px;line-height:1;cursor:pointer;width:42px;height:42px;border-radius:50%}
+.about-close:hover{background:var(--mz-mist)}
+.about-body{padding:6px 20px 20px}
+.about-body h3{font:600 18px var(--mz-serif);color:var(--mz-tint);margin:18px 0 6px}
+.about-body ul{margin:0;padding-left:20px}
+.about-body li{margin:4px 0}
+.about-notice{padding:11px 13px;background:var(--mz-mist);border:1px solid var(--mz-line);border-radius:12px;font-size:14px}
+
+/* Modo de avaliação */
+.ev-dialog{width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+.ev-head{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;background:linear-gradient(135deg,#2b2230,#3b2d44);color:#fff;position:sticky;top:0;z-index:1}
+.ev-head h2{margin:0;font:600 21px var(--mz-serif)}
+.ev-close{color:#fff}
+.ev-lead,.ev-body{padding:0 20px}
+.ev-lead{margin:12px 0;color:var(--mz-mute);font-size:14px}
+.ev-body{padding-bottom:20px}
+.ev-body h3{font:600 18px var(--mz-serif);color:var(--mz-tint);margin:20px 0 8px}
+.ev-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ev-kpi{border:1px solid var(--mz-line);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:2px;background:var(--mz-surface)}
+.ev-kpi.is-main{border-color:var(--mz-moss);background:var(--mz-ok-bg)}
+.ev-kpi-name{font-size:12.5px;color:var(--mz-mute)}
+.ev-kpi strong{font:600 26px var(--mz-serif);color:var(--mz-tint)}
+.ev-kpi-detail{font-size:12px;color:var(--mz-mute)}
+.ev-note{font-size:13px;color:var(--mz-mute)}
+.ev-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ev-between{justify-content:space-between}
+.ev-row select{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--mz-line-2);background:var(--mz-surface);color:inherit}
+.ev-btn{font:650 13.5px var(--mz-sans);padding:8px 15px;border-radius:999px;border:1px solid var(--mz-moss);background:var(--mz-moss);color:#fff;cursor:pointer;flex:none}
+.ev-ghost{background:var(--mz-surface);color:var(--mz-tint)}
+.ev-flash{min-height:1.4em;font-size:13px;color:var(--mz-water-d)}
+.ev-scen{border:1px solid var(--mz-line);border-radius:12px;padding:9px 13px;margin:8px 0}
+.ev-scen summary{cursor:pointer;font-weight:650}
+.ev-scen ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ev-scen li{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;padding:5px 0;border-top:1px dashed var(--mz-line)}
+.ev-table-wrap{overflow:auto;max-height:340px;margin:8px 0 18px;border:1px solid var(--mz-line);border-radius:12px}
+.ev-table-wrap table{border-collapse:collapse;width:100%;font-size:13px}
+.ev-table-wrap th,.ev-table-wrap td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--mz-line);vertical-align:top}
+.ev-table-wrap thead th{position:sticky;top:0;background:var(--mz-mist)}
+
+/* Tickets simulados (modo de avaliação) */
+.ev-tickets{display:flex;flex-direction:column;gap:8px}
+.ev-ticket{border:1px solid var(--mz-line);border-left:4px solid var(--mz-water-d);border-radius:12px;padding:9px 13px}
+.ev-ticket p{margin:4px 0}
+.ev-alert{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0;font-size:13px}
+.ev-alert dt{color:var(--mz-mute)}
+.ev-alert dd{margin:0}
+.ev-pre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--mz-mist);padding:8px;border-radius:8px;margin:6px 0}
+
+@media (max-height:920px) and (min-width:900px){
+  .side-name{display:none}
+  .side-logo{width:84px;height:84px}
+  .side h1{font-size:42px}
+  .side-tagline{font-size:21px}
+  .side-lead{font-size:14px}
+}
+@media (max-width:1100px) and (min-width:900px){
+  .app{grid-template-columns:300px minmax(0,1fr);gap:18px;padding:16px}
+  .side{padding:24px 22px 20px}
+  .side h1{font-size:44px}
+  .side-logo{width:110px;height:110px}
+}
+@media (max-width:899px){
+  body{background:var(--mz-paper)}
+  .app{display:block;padding:0;height:100dvh}
+  .side{display:none}
+  .chat .mz-panel{border-radius:0;border:0;box-shadow:none}
+  .mz-only-narrow{display:grid}
+}
